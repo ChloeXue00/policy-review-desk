@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy Review Desk | 客服政策核對</title>
+<style>
+:root{color-scheme:light;--ink:#172d27;--dim:#50665d;--line:#d5e0db;--green:#005c47;--paper:#eff5f1;--white:#fff}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);font:16px/1.5 system-ui,sans-serif;color:var(--ink)}
+header{background:#142d25;color:white;padding:20px max(24px,calc((100vw - 1170px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px}
+header strong{font-size:19px} header span{font-size:13px;color:#c3e4d1}
+main{max-width:1218px;margin:auto;padding:27px 24px 36px}
+h1{margin:0;font-size:34px;letter-spacing:-.04em} p{margin:5px 0 15px} .lead{color:var(--dim);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:minmax(270px, .8fr) minmax(430px,1.2fr);gap:18px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{margin:0 0 12px;font-size:20px} h3{margin:0 0 5px;font-size:15px}
+label{display:block;font-size:14px;font-weight:650;margin-bottom:5px} input,select,textarea{width:100%;padding:8px 10px;border:1px solid #a4b8ac;border-radius:8px;background:white;color:inherit;font:inherit}
+textarea{min-height:94px;resize:vertical} .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{margin:0 0 12px} button{border:0;background:var(--green);color:white;border-radius:8px;padding:10px 15px;font:650 15px system-ui;cursor:pointer}button:disabled{opacity:.65;cursor:wait}
+details{font-size:13px;color:var(--dim);margin:0 0 14px} details label{font-weight:400} details input{width:auto}
+.empty{color:var(--dim);margin-bottom:3px}
+.status{font-size:23px;margin-bottom:4px}.summary{padding:12px 15px;background:#e1f2e9;border-radius:8px}.summary.handoff{background:#fbecd8}.summary.clarify{background:#edf0fc}
+.summary p{margin:0}.facts{margin:10px 0;color:var(--dim);font-size:14px}
+.card{padding:10px 12px;margin-top:9px;border:1px solid var(--line);border-radius:8px}.card p{margin:0}.muted{font-size:13px;color:var(--dim)}
+.actions{display:flex;align-items:center;gap:10px;margin-top:8px}.actions button{font-size:13px;padding:7px 10px}
+#notice{margin:10px 0 0;color:var(--green);font-size:13px} blockquote{margin:0} ol{margin:8px 0;padding-left:24px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}h1{font-size:28px}header{align-items:flex-start}}
+</style>
+<header><strong>Policy Review Desk</strong><span>本機原型 · 合成政策與訂單</span></header>
+<main>
+<h1>客服政策核對</h1>
+<p class="lead">從客戶訊息辨識訴求，核對在效條款與訂單，產出待審回覆或交接摘要。</p>
+<div class="grid">
+<form class="panel" id="form">
+<h2>受理工單</h2>
+<div class="field"><label for="scenario">載入示範案例</label><select id="scenario"><option value="">自訂合成案例</option></select></div>
+<div class="field"><label for="message">客戶訊息</label><textarea id="message" required maxlength="1000"></textarea></div>
+<div class="fields">
+<div class="field"><label for="order">合成訂單編號</label><input id="order" placeholder="例如 HK-104"></div>
+<div class="field"><label for="date">受理日期</label><input id="date" type="date" required value="2026-12-08"></div>
+</div>
+<details><summary>模擬異常</summary>
+<label><input type="checkbox" id="outage"> 政策服務不可用</label>
+<label><input type="checkbox" id="conflict"> 政策版本衝突</label>
+<label><input type="checkbox" id="modelDown"> 模型服務不可用</label>
+</details>
+<button id="run" type="submit">核對政策</button>
+</form>
+<section class="panel" aria-live="polite">
+<h2>核對結果</h2>
+<div id="result"><p class="empty">載入案例並開始核對。</p></div>
+</section>
+</div>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const scenario = byId("scenario");
+const result = byId("result");
+const switches = ["outage", "conflict", "modelDown"];
+const statuses = {draft:"待人工審閱", clarify:"需要補資料", handoff:"轉交人工"};
+const intents = {refund:"退貨退款", exchange:"破損換貨", unclear:"待確認"};
+let cases = [];
+
+function element(tag, contents, cls) {
+  const node = document.createElement(tag);
+  node.textContent = contents;
+  if (cls) node.className = cls;
+  return node;
+}
+function addCard(label, content) {
+  const card = element("div", "", "card");
+  card.append(element("h3", label), content);
+  result.append(card);
+  return card;
+}
+function copyButton(card, label, content) {
+  const actions = element("div", "", "actions");
+  const button = element("button", label);
+  const notice = element("span", "", "muted");
+  notice.setAttribute("role", "status");
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+      notice.textContent = "已複製到剪貼簿";
+    } catch {
+      notice.textContent = "無法存取剪貼簿，請直接選取文字。";
+    }
+  });
+  actions.append(button, notice);
+  card.append(actions);
+}
+function render(data, input) {
+  result.replaceChildren();
+  const summary = element("div", "", "summary " + data.status);
+  summary.append(element("h3", statuses[data.status], "status"), element("p", data.detail));
+  result.append(summary);
+  const intent = intents[data.intent] ?? "待人工辨識";
+  const metadata = [intent, data.excerpt && '原訊息「' + data.excerpt + '」',
+    data.facts.received && ('收貨 ' + data.facts.received + ' · 第 ' + data.facts.age + ' 天')];
+  result.append(element("p", metadata.filter(Boolean).join(" · "), "facts"));
+  for (const policy of data.evidence) {
+    const clause = element("blockquote", policy.quote);
+    clause.append(element("div", policy.id + " · " + policy.start + " 起" +
+      (policy.end ? "，至 " + policy.end : ""), "muted"));
+    addCard("政策依據", clause);
+  }
+  if (data.draft) {
+    const card = addCard(data.status === "clarify" ? "補詢草稿" : "回覆草稿", element("p", data.draft));
+    copyButton(card, "複製草稿", data.draft);
+  } else {
+    const evidence = data.evidence.map(p => p.id + " " + p.quote).join(" / ") || "待查";
+    const source = data.excerpt ? "原訊息「" + data.excerpt + "」" : "原訊息「" + input.message + "」";
+    const note = [data.owner, input.order || "訂單待查", source, data.detail, "政策依據 " + evidence].join(" · ");
+    const card = addCard("交接摘要", element("p", note));
+    copyButton(card, "複製交接", note);
+  }
+  const trace = element("details", "", "card");
+  const events = element("ol", "");
+  for (const event of data.trace) events.append(element("li", event));
+  trace.append(element("summary", "核對紀錄"), events);
+  result.append(trace);
+}
+function loadCase() {
+  const selected = cases.find(item => item.id === scenario.value);
+  if (!selected) return;
+  for (const key of ["message", "order", "date"]) byId(key).value = selected[key];
+  for (const key of switches) byId(key).checked = !!selected[key];
+  byId("form").querySelector("details").open = switches.some(key => selected[key]);
+}
+scenario.addEventListener("change", loadCase);
+fetch("/cases").then(response => response.json()).then(data => {
+  cases = data;
+  for (const item of data) {
+    const option = element("option", item.id + " · " + item.title);
+    option.value = item.id;
+    scenario.append(option);
+  }
+  scenario.value = "A02";
+  loadCase();
+}).catch(() => result.replaceChildren(element("p", "示範案例載入失敗，可輸入自訂合成案例。")));
+byId("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const input = {};
+  for (const key of ["message", "order", "date"]) input[key] = byId(key).value.trim();
+  for (const key of switches) input[key] = byId(key).checked;
+  byId("run").disabled = true;
+  result.replaceChildren(element("p", "正在辨識訴求並核對條款…", "empty"));
+  try {
+    const response = await fetch("/review", {method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    render(data, input);
+  } catch (error) {
+    result.replaceChildren(element("p", error.message || "核對失敗，請重試。"));
+  } finally {
+    byId("run").disabled = false;
+  }
+});
+</script>
+</html>

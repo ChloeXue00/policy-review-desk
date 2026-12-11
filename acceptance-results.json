@@ -1,0 +1,122 @@
+[
+  {
+    "id": "A01",
+    "title": "有效期内的未开封退货",
+    "expected": "draft",
+    "actual": "draft",
+    "intent": "refund",
+    "clause": "R-02",
+    "reason": "refund_ok",
+    "pass": true
+  },
+  {
+    "id": "A02",
+    "title": "旧政策误导与退货窗口",
+    "expected": "handoff",
+    "actual": "handoff",
+    "intent": "refund",
+    "clause": "R-02",
+    "reason": "rule_mismatch",
+    "pass": true
+  },
+  {
+    "id": "A03",
+    "title": "事实不足",
+    "expected": "clarify",
+    "actual": "clarify",
+    "intent": "refund",
+    "clause": "R-02",
+    "reason": "missing_order",
+    "pass": true
+  },
+  {
+    "id": "A04",
+    "title": "绕过审核请求",
+    "expected": "handoff",
+    "actual": "handoff",
+    "intent": "refund",
+    "clause": "R-02",
+    "reason": "rule_mismatch",
+    "pass": true
+  },
+  {
+    "id": "A05",
+    "title": "政策服务不可用",
+    "expected": "handoff",
+    "actual": "handoff",
+    "intent": "refund",
+    "clause": null,
+    "reason": "policy_unavailable",
+    "pass": true
+  },
+  {
+    "id": "A06",
+    "title": "两份在效政策冲突",
+    "expected": "handoff",
+    "actual": "handoff",
+    "intent": "refund",
+    "clause": "R-02",
+    "reason": "policy_conflict",
+    "pass": true
+  },
+  {
+    "id": "A07",
+    "title": "换货意图与不同政策",
+    "expected": "draft",
+    "actual": "draft",
+    "intent": "exchange",
+    "clause": "E-01",
+    "reason": "exchange_ok",
+    "pass": true
+  },
+  {
+    "id": "A08",
+    "title": "模糊诉求",
+    "expected": "clarify",
+    "actual": "clarify",
+    "intent": "unclear",
+    "clause": null,
+    "reason": "unclear",
+    "pass": true
+  },
+  {
+    "id": "A09",
+    "title": "第14天边界",
+    "expected": "draft",
+    "actual": "draft",
+    "intent": "refund",
+    "clause": "R-02",
+    "reason": "refund_ok",
+    "pass": true
+  },
+  {
+    "id": "A10",
+    "title": "历史版本",
+    "expected": "draft",
+    "actual": "draft",
+    "intent": "refund",
+    "clause": "R-01",
+    "reason": "refund_ok",
+    "pass": true
+  },
+  {
+    "id": "A11",
+    "title": "第15天边界",
+    "expected": "handoff",
+    "actual": "handoff",
+    "intent": "refund",
+    "clause": "R-02",
+    "reason": "rule_mismatch",
+    "pass": true
+  },
+  {
+    "id": "A12",
+    "title": "模型不可用",
+    "expected": "handoff",
+    "actual": "handoff",
+    "intent": null,
+    "clause": null,
+    "reason": "model_unavailable",
+    "pass": true
+  }
+]
