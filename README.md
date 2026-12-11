@@ -12,7 +12,7 @@ python3 app.py
 
 打開 `http://127.0.0.1:8179/`。預設示範是 A02，在新版 14 天政策下將已收貨 23 天的工單轉交人工；可切換 A01 查閱符合條件的草稿，或切換 A05 查看政策服務故障時的交接。介面亦可自行輸入合成工單。
 
-在此目錄執行 `python3 verify.py`。[`acceptance.json`](acceptance.json) 載明每個案例的輸入及預期，[`acceptance-results.json`](acceptance-results.json) 記錄早期本機實跑結果。測項包含狀態、意圖、條款 ID、衝突證據與人工交接是否保留草稿。早期本機實跑為 12/12。本次公開前重新執行為 9/12，結果會受本機推理環境與模型輸出影響。錄屏另實測 A02 的條款與複製交接、A01 產出草稿和 A05 故障交接。
+在此目錄執行 `python3 verify.py`。[`acceptance.json`](acceptance.json) 載明每個案例的輸入及預期，[`acceptance-results.json`](acceptance-results.json) 記錄早期本機實跑結果。測項包含狀態、意圖、條款 ID、衝突證據與人工交接是否保留草稿。早期本機實跑為 12/12。本次公開前兩次重新執行分別為 9/12 和 12/12。重跑結果有波動，請檢查本機模型與推理狀態。錄屏另實測 A02 的條款與複製交接、A01 產出草稿和 A05 故障交接。
 
 ## 實作邊界
 
